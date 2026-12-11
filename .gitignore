@@ -1,0 +1,4 @@
+scoreboard-state.json*
+backups/
+*.class
+node_modules/

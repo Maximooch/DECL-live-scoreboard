@@ -8,12 +8,13 @@ $declJavac = if ($JavaHome) { Join-Path $JavaHome 'bin\javac.exe' } else { (Get-
 foreach ($declDependency in @($ForgeJar, $GsonJar)) { if (!(Test-Path -LiteralPath $declDependency)) { throw "Missing dependency: $declDependency" } }
 $declBuild = Join-Path ([IO.Path]::GetTempPath()) ('decl-build-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $declBuild | Out-Null
-$declClasspath = "$PSScriptRoot\mod-lib\legacy-results.jar;$ForgeJar;$GsonJar"
+$declClasspath = "$ForgeJar;$GsonJar"
 $declSources = Get-ChildItem -LiteralPath "$PSScriptRoot\mod-src" -Recurse -Filter '*.java' | Select-Object -ExpandProperty FullName
 & $declJavac --release 8 -encoding UTF-8 -Xlint:-options -classpath $declClasspath -d $declBuild $declSources
 if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$declOutput = Join-Path $PSScriptRoot 'escape-score-forge-1.8.9-0.3.0-stream.jar'
+$declOutput = Join-Path $PSScriptRoot 'escape-score-forge-1.8.9-0.4.0-stream.jar'
 $declTemporaryJar = Join-Path $declBuild 'stream.jar'
 $declArchive = [IO.Compression.ZipFile]::Open($declTemporaryJar, [IO.Compression.ZipArchiveMode]::Create)
 try {
@@ -21,8 +22,6 @@ try {
     $declEntryName = $declClass.FullName.Substring($declBuild.Length + 1).Replace('\','/')
     [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($declArchive, $declClass.FullName, $declEntryName) | Out-Null
   }
-  $declLegacy = [IO.Compression.ZipFile]::OpenRead("$PSScriptRoot\mod-lib\legacy-results.jar")
-  try { foreach ($declEntry in $declLegacy.Entries) { if ($declEntry.FullName.EndsWith('.class')) { $declSource = $declEntry.Open(); $declTarget = $declArchive.CreateEntry($declEntry.FullName).Open(); try { $declSource.CopyTo($declTarget) } finally { $declSource.Dispose(); $declTarget.Dispose() } } } } finally { $declLegacy.Dispose() }
   foreach ($declResource in @('mcmod.info','META-INF/MANIFEST.MF')) {
     $declSource = [IO.File]::OpenRead((Join-Path "$PSScriptRoot\mod-resources" $declResource))
     $declTarget = $declArchive.CreateEntry($declResource).Open()
