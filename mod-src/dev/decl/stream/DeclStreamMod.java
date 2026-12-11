@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 @Mod(
     modid = "escape_score",
     name = "DECL Stream Bridge",
-    version = "0.4.0",
+    version = "0.4.1",
     clientSideOnly = true,
     acceptedMinecraftVersions = "[1.8.9]",
     acceptableRemoteVersions = "*")
@@ -58,8 +58,12 @@ public final class DeclStreamMod {
                   return MinecraftAccess.menu();
                 }
 
-                public boolean busy() {
-                  return MinecraftAccess.screen() != null;
+                public String blockingScreen() {
+                  return MinecraftAccess.prepareForMenu();
+                }
+
+                public boolean escapeDown() {
+                  return MinecraftAccess.keyDown(1);
                 }
 
                 public void open() {
@@ -69,8 +73,8 @@ public final class DeclStreamMod {
                   MinecraftAccess.chat("/menu");
                 }
 
-                public void click(JsonObject menu, int slot, int button) {
-                  MinecraftAccess.click(menu, slot, button);
+                public void click(JsonObject menu, int slot, int button, boolean shift) {
+                  MinecraftAccess.click(menu, slot, button, shift);
                 }
 
                 public void close() {
@@ -227,7 +231,7 @@ public final class DeclStreamMod {
         halt("Scoreboard disconnected; automation paused");
       if (maps.running() && (!active() || "racing".equals(str(controls, "phase"))))
         maps.abort("Match paused, round started, or scoreboard disconnected");
-      if (maps.running() && MinecraftAccess.keyDown(1)) halt("Stopped with Escape");
+      if (maps.cancelOnEscape()) halt("Stopped with Escape");
       if (active() && MinecraftAccess.connected()) {
         if (++ticks % 5 == 0) sample(now);
         finish(results.timeout(now));
@@ -249,7 +253,9 @@ public final class DeclStreamMod {
         payload.add("sidebar", board.json());
         payload.add("menu", MinecraftAccess.menu());
         payload.addProperty(
-            "automationStatus", status + (bridge.error.isEmpty() ? "" : " · " + bridge.error));
+            "automationStatus",
+            (maps.running() ? maps.progress() : status)
+                + (bridge.error.isEmpty() ? "" : " · " + bridge.error));
         bridge.snapshot(payload);
       }
     } catch (RuntimeException e) {
@@ -326,8 +332,7 @@ public final class DeclStreamMod {
   @SubscribeEvent
   public void keyboard(GuiScreenEvent.KeyboardInputEvent.Pre event) {
     if (maps != null && maps.owns(MinecraftAccess.menu())) {
-      if (MinecraftAccess.keyDown(1) || MinecraftAccess.keyDown(66))
-        halt("Menu selection cancelled");
+      if (maps.cancelOnEscape() || MinecraftAccess.keyDown(66)) halt("Menu selection cancelled");
       event.setCanceled(true);
     }
   }

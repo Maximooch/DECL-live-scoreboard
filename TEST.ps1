@@ -10,7 +10,7 @@ $oldClasspath = $env:DECL_TEST_CLASSPATH
 $oldJava = $env:DECL_JAVA
 Push-Location $PSScriptRoot
 try {
-  $env:DECL_TEST_CLASSPATH = "$build;$PSScriptRoot\escape-score-forge-1.8.9-0.4.0-stream.jar;$GsonJar"
+  $env:DECL_TEST_CLASSPATH = "$build;$PSScriptRoot\escape-score-forge-1.8.9-0.4.1-stream.jar;$GsonJar"
   $env:DECL_JAVA = $Java
   & $compiler --release 8 -proc:none -encoding UTF-8 -Xlint:-options -cp $env:DECL_TEST_CLASSPATH -d $build tests/MapAndResultsTest.java tests/BridgeSmokeTest.java
   if ($LASTEXITCODE) { throw 'Test compilation failed' }

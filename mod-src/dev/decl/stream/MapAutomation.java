@@ -9,11 +9,13 @@ final class MapAutomation {
   interface Game {
     JsonObject menu();
 
-    boolean busy();
+    String blockingScreen();
+
+    boolean escapeDown();
 
     void open();
 
-    void click(JsonObject menu, int slot, int button);
+    void click(JsonObject menu, int slot, int button, boolean shift);
 
     void close();
   }
@@ -24,7 +26,17 @@ final class MapAutomation {
   private int step, stage, pages;
   private long since, ready, total;
   private String lastFrame = "";
-  private boolean opened;
+  private boolean opened, escapeArmed;
+  private String progress;
+
+  String progress() {
+    return progress;
+  }
+
+  // Escape may still be held from dismissing a screen before /menu.
+  boolean cancelOnEscape() {
+    return running() && opened && escapeArmed && game.escapeDown();
+  }
 
   MapAutomation(Game game, BiConsumer<Boolean, String> finished) {
     this.game = game;
@@ -45,7 +57,8 @@ final class MapAutomation {
     step = stage = pages = 0;
     since = ready = total = now;
     lastFrame = "";
-    opened = false;
+    opened = escapeArmed = false;
+    progress = "Preparing /menu";
   }
 
   boolean owns(JsonObject menu) {
@@ -76,13 +89,24 @@ final class MapAutomation {
   void tick(long now) {
     if (!running()) return;
     try {
-      if (now - total > 90000 || now - since > 10000) {
-        finish(false, "Timed out waiting for the expected menu/item");
+      if (cancelOnEscape()) {
+        abort("Stopped with Escape");
+        return;
+      }
+      if (opened && !game.escapeDown()) escapeArmed = true;
+      if (now - total > 90000 || (opened && now - since > 10000)) {
+        finish(false, "Timed out: " + progress);
         return;
       }
       if (now < ready) return;
       if (stage == 0) {
-        if (game.busy()) return;
+        String screen = game.blockingScreen();
+        if (!screen.isEmpty()) {
+          progress = "Close " + screen + " to continue /menu";
+          return;
+        }
+        progress = "Waiting for /menu to open";
+        escapeArmed = !game.escapeDown();
         game.open();
         opened = true;
         stage = 1;
@@ -100,7 +124,7 @@ final class MapAutomation {
         finish(true, "Map selection sent; waiting for the host");
         return;
       }
-      if (title.isEmpty() || frame.equals(lastFrame)) return;
+
       JsonArray route = command.getAsJsonArray("route");
       String expected, label;
       int button = 0;
@@ -117,7 +141,15 @@ final class MapAutomation {
         expected = str(command, "mapMenuTitle");
         label = str(command, "map");
       }
-      if (!title.equalsIgnoreCase(expected)) return;
+      progress =
+          "Waiting for "
+              + expected
+              + " > "
+              + label
+              + " (current: "
+              + (title.isEmpty() ? "no menu" : title)
+              + ")";
+      if (title.isEmpty() || frame.equals(lastFrame) || !title.equalsIgnoreCase(expected)) return;
       int slot = find(menu, label);
       if (slot == -2) {
         finish(false, "More than one item is named " + label);
@@ -131,7 +163,7 @@ final class MapAutomation {
               finish(false, "Map was not found in 12 pages");
               return;
             }
-            game.click(menu, next, 0);
+            game.click(menu, next, 0, false);
             lastFrame = frame;
             ready = now + 600;
             since = now;
@@ -144,7 +176,7 @@ final class MapAutomation {
         finish(false, "Refusing a game-start button");
         return;
       }
-      game.click(menu, slot, button);
+      game.click(menu, slot, button, stage == 2);
       lastFrame = frame;
       ready = now + 700;
       since = now;

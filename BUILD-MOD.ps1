@@ -14,7 +14,7 @@ $declSources = Get-ChildItem -LiteralPath "$PSScriptRoot\mod-src" -Recurse -Filt
 if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$declOutput = Join-Path $PSScriptRoot 'escape-score-forge-1.8.9-0.4.0-stream.jar'
+$declOutput = Join-Path $PSScriptRoot 'escape-score-forge-1.8.9-0.4.1-stream.jar'
 $declTemporaryJar = Join-Path $declBuild 'stream.jar'
 $declArchive = [IO.Compression.ZipFile]::Open($declTemporaryJar, [IO.Compression.ZipArchiveMode]::Create)
 try {

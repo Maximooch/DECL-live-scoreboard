@@ -39,21 +39,28 @@ public final class MapAndResultsTest {
     JsonObject menu = MapAndResultsTest.menu("");
     List<Integer> buttons = new ArrayList<Integer>();
     int count;
-    boolean closed;
+    boolean closed, escape;
+    String screen = "";
+    List<Boolean> shifts = new ArrayList<>();
 
     public JsonObject menu() {
       return menu;
     }
 
-    public boolean busy() {
-      return false;
+    public String blockingScreen() {
+      return screen;
+    }
+
+    public boolean escapeDown() {
+      return escape;
     }
 
     public void open() {
       menu = MapAndResultsTest.menu("Game Panel", "Start Game", "Set Game");
     }
 
-    public void click(JsonObject m, int slot, int button) {
+    public void click(JsonObject m, int slot, int button, boolean shift) {
+      shifts.add(shift);
       String label = "";
       for (JsonElement e : m.getAsJsonArray("slots"))
         if (e.getAsJsonObject().get("slot").getAsInt() == slot)
@@ -123,8 +130,31 @@ public final class MapAndResultsTest {
     for (int i = 0; i < 7; i++) runner.tick(i * 1000);
     check(ok[0], "Map selection completes");
     check(game.buttons.equals(Arrays.asList(0, 0, 1, 0)), "Left, left, RIGHT on egg, left on map");
+    check(
+        game.shifts.equals(Arrays.asList(false, false, false, true)),
+        "Shift only the final map click");
     check(game.closed, "Close owned menu");
     check(game.count == 4, "Exactly four clicks; no start click");
+    game = new Fake();
+    game.screen = "GuiChat";
+    runner = new MapAutomation(game, (success, msg) -> check(!success, "Fresh Escape must stop"));
+    runner.begin(command(), 0);
+    runner.tick(12000);
+    check(
+        runner.running()
+            && runner.progress().contains("GuiChat")
+            && game.menu.get("title").getAsString().isEmpty(),
+        "Wait for an unrelated screen");
+    game.escape = true;
+    game.screen = "";
+    runner.tick(12100);
+    runner.tick(12200);
+    check(runner.running() && runner.owns(game.menu), "Escape used to resume must not abort /menu");
+    game.escape = false;
+    runner.tick(12300);
+    game.escape = true;
+    runner.tick(12400);
+    check(!runner.running() && game.closed && game.count == 0, "Fresh Escape still cancels");
     game = new Fake();
     runner = new MapAutomation(game, (success, msg) -> check(!success, "Abort must fail"));
     runner.begin(command(), 0);
@@ -145,7 +175,7 @@ public final class MapAndResultsTest {
         "Ambiguous names rejected");
     System.out.println(
         "PASS: captured screenshot sidebar, crossed-out players, podium merge,"
-            + " timeout/deduplication, exact menu sequence, right-click, no start, abort and"
-            + " unexpected-menu timeout.");
+            + " timeout/deduplication, exact menu sequence, right-click, Shift+left-click, Escape"
+            + " resume, no start, abort and unexpected-menu timeout.");
   }
 }

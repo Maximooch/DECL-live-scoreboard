@@ -1,9 +1,9 @@
-DECL STREAM SCOREBOARD + FORGE BRIDGE — 0.4.0
+DECL STREAM SCOREBOARD + FORGE BRIDGE — 0.4.1
 
 QUICK SETUP
 1. Extract this entire ZIP into a folder. Node.js 20+ must be installed.
 2. Close Minecraft. Replace the previous escape-score Forge mod with
-   escape-score-forge-1.8.9-0.4.0-stream.jar in the mods folder of the
+   escape-score-forge-1.8.9-0.4.1-stream.jar in the mods folder of the
    Forge 1.8.9 profile you actually launch. Do not keep both versions.
    This is a Forge 1.8.9 mod, not a modern Fabric mod.
 3. Run START-SCOREBOARD.cmd and keep its window open.
@@ -42,7 +42,7 @@ YOUR PREFILLED MENU ROUTE
 Game Panel  | Set Game      | left
 Set Game    | Legacy Games  | left
 Set Game    | Dragon Escape | right
-Set Map     | chosen map   | left
+Set Map     | chosen map   | Shift + left
 
 All 28 names are prefilled in the order you provided. Selection checks
 menu titles and item names rather than coordinates or row numbers.
@@ -67,7 +67,10 @@ selection also stops it. Browser controls have Pause, Resume and Stop.
 Minecraft disconnects and scoreboard restarts pause the match. Resume
 from the browser when ready.
 
-Automation waits for an unrelated open screen to close. Each expected
+The mod closes the standard Minecraft pause menu and sends /menu directly.
+Close chat, inventory or custom client screens yourself. Escape used to
+return to gameplay before /menu opens does not cancel selection.
+The menu inspector shows which screen, menu or item is blocking progress. Each expected
 menu/item has a ten-second timeout; the full route is capped at 90 seconds.
 Failed selection is shown in Match control. Use Retry map selection
 between rounds. Verify the map in Minecraft before pressing Start.
